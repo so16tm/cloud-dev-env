@@ -1,19 +1,28 @@
 # ---- lib/tail.sh ----
-# apt は並列実行するとロックで衝突するため、先に一括で入れてからモジュールを並列実行する。
+# apt は並列実行するとロックで衝突するため、一括で入れてから、それを使うモジュールを並列実行する。
+# apt は数分かかることがあるため、NO_APT のモジュールはその間に進める
+declare -A pids
+# モジュールのログは /var/log に直接書く (setup が途中で打ち切られても、どこまで進んだか残るように)
+start_module() {
+  "module_${1//-/_}" > "/var/log/cloud-setup-$1.log" 2>&1 &
+  pids[$1]=$!
+}
+
+for m in $MODULES; do
+  case " ${NO_APT[*]} " in *" $m "*) start_module "$m" ;; esac
+done
+
 if [ ${#APT_PACKAGES[@]} -gt 0 ]; then
   if apt-get update -qq && apt-get install -y -qq --no-install-recommends "${APT_PACKAGES[@]}"; then
-    echo "[setup] apt: done"
+    echo "[setup] apt: done $(date -Is)"
   else
-    echo "[setup] apt: FAILED (続行します)"
+    echo "[setup] apt: FAILED $(date -Is) (続行します)"
     failed+=(apt)
   fi
 fi
 
-declare -A pids
-# モジュールのログは /var/log に直接書く (setup が途中で打ち切られても、どこまで進んだか残るように)
 for m in $MODULES; do
-  "module_${m//-/_}" > "/var/log/cloud-setup-$m.log" 2>&1 &
-  pids[$m]=$!
+  [ -n "${pids[$m]:-}" ] || start_module "$m"
 done
 
 for m in $MODULES; do

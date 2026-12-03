@@ -3,7 +3,7 @@
 # 必要なときに入れると使うセッションのたびに取得し直すため、setup で入れて環境キャッシュに載せる。
 # setup で失敗したときのために ON_DEMAND にも入れ、セッション内で cloud-prepare game-voice で入れ直せるようにする。
 # so16tm/game-voice (private) から ONNX INT8 の CPU 推論だけを tools/game-voice に移植したもの
-APT_PACKAGES+=(python3-venv)
+NO_APT+=(game-voice)
 
 about_game_voice() { echo "音声生成 game-voice (約3.2GB)。setup で失敗したときに入れ直す"; }
 
@@ -12,32 +12,30 @@ module_game_voice() {
   # クラウドでは setup がこの導入の途中で止まることがある (原因は未特定)。止まっても setup を使い切らないよう、
   # 段階ごとに打ち切って再試行する。git (GitHub は専用のプロキシ経由) は既定で打ち切らないため、30秒ほぼ止まったら中断させる
   export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
-  # 使い方: gv_pip <段階名> <1回の上限秒> <試行回数> <pip install の引数>...
+  # クラウドでは PyPI からの取得が遅いため、並列に取得する uv で入れる。通信は専用のプロキシを通るので、証明書はシステムのものを使わせる
+  # (UV_NATIVE_TLS は UV_SYSTEM_CERTS の古い名前)。再試行で取り直さないよう、キャッシュは導入中だけ残す (最後に消す)
+  export PATH="$HOME/.local/bin:$PATH" UV_CACHE_DIR=/tmp/game-voice-uv UV_PYTHON_DOWNLOADS=never UV_HTTP_TIMEOUT=30
+  export UV_SYSTEM_CERTS=1 UV_NATIVE_TLS=1
+  # 使い方: gv_pip <段階名> <1回の上限秒> <試行回数> <uv pip install の引数>...
   gv_pip() {
     local stage=$1 limit=$2 tries=$3 i
     shift 3
     local rc
     for ((i = 1; i <= tries; i++)); do
       echo "[game-voice] $stage $(date -Is) (試行 $i)"
-      # クラウドで止まったときにどのパッケージの取得かが分かるよう、-q を付けずに取得の経過をログに残す
-      # 再試行で取得済みのパッケージを取り直さないよう、導入中だけ pip のキャッシュを使う (最後に消す)
-      PIP_CACHE_DIR=/tmp/game-voice-pip timeout "$limit" "$dir/venv/bin/pip" install --progress-bar off --timeout 30 "$@" && return 0
+      timeout "$limit" uv pip install --python "$dir/venv/bin/python" "$@" && return 0
       rc=$?
       # 124 は timeout による打ち切り
       echo "[game-voice] $stage 失敗 $(date -Is) (終了コード $rc$([ "$rc" -eq 124 ] && echo "、${limit}秒で打ち切り"))"
     done
     return 1
   }
-  # クラウドの pip の設定 (取得元の変更など) が CI と違う可能性があるため、設定のある場所と変数名だけを残す (値は出さない)
-  echo "[game-voice] pip の環境変数: $(env | cut -d= -f1 | grep -i '^pip_' | tr '\n' ' ')"
-  for f in /etc/pip.conf /etc/xdg/pip/pip.conf "$HOME/.pip/pip.conf" "$HOME/.config/pip/pip.conf"; do
-    if [ -f "$f" ]; then echo "[game-voice] pip の設定ファイル: $f"; fi
-  done
   rm -f "$dir/.installed"
-  # venv は apt の python3-venv (Ubuntu 24.04 では python3.12-venv) と対になる 3.12 で作り、CI と揃える。
+  # venv はシステムの 3.12 で作る。
   # PATH の python3 はクラウドでは 3.13 で、pydub (silentcipher の依存) が 3.13 で削除された audioop を使うため透かしを読み込めない
+  rm -rf "$dir/venv" &&
   mkdir -p "$dir" &&
-  /usr/bin/python3.12 -m venv --clear "$dir/venv" &&
+  uv venv --python /usr/bin/python3.12 "$dir/venv" &&
   # torch は CPU 版を先に入れる (後の依存解決で CUDA 版を取りに行かないように)
   gv_pip torch 150 2 --index-url https://download.pytorch.org/whl/cpu torch==2.10.0 torchaudio==2.10.0 &&
   # PyPI の依存と GitHub の取得を分け、どちらで止まったかをログで分かるようにする。
@@ -55,7 +53,7 @@ module_game_voice() {
   echo '# 空のモジュール: silentcipher が import するだけで使わない librosa の代わり (cloud-dev-env の game-voice モジュールが置く)' \
     > "$("$dir/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')/librosa.py"
   rc=$?
-  rm -rf /tmp/game-voice-pip
+  rm -rf /tmp/game-voice-uv
   [ "$rc" -eq 0 ] || return 1
   for f in game_voice.py presets.json LICENSE-muse-irodori-voice.txt; do
     curl -fsSL --retry 3 -o "$dir/$f" "$RAW_BASE/tools/game-voice/$f" || return 1

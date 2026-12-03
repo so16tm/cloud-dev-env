@@ -5,6 +5,8 @@ exec > >(tee -a "$LOG") 2>&1
 export DEBIAN_FRONTEND=noninteractive
 # 各モジュールが必要な apt パッケージを追記する。モジュール本体より先にまとめて入れる
 APT_PACKAGES=()
+# apt のパッケージを使わないモジュールは自分の名前を追記すると、apt を待たずに始まる
+NO_APT=()
 failed=()
 echo "[setup] start $(date -Is) modules: $MODULES"
 # setup が途中で打ち切られても NG と分かるよう、最後に本物で置き換える仮の確認コマンドを先に置く

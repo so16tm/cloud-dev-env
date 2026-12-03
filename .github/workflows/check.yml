@@ -36,6 +36,9 @@ jobs:
         # クラウドでは PATH の python3 が 3.13 (システムの /usr/bin/python3.12 とは別)。同じ状態で setup を実行する
         with:
           python-version: "3.13"
+      - name: uv を入れる
+        # クラウドの既定イメージには入っている
+        run: pip install -q uv
       - name: run dist/godot.sh
         # モジュールは RAW_BASE から tools/ を取得するため、検証中のコミットを指す (main は CDN のキャッシュで古いことがある)
         run: |

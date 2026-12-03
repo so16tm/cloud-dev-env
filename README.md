@@ -100,7 +100,7 @@ Node.js・Python（uv, ruff）・Docker・git・gh・jq・ripgrep はクラウ�
 
 ## 新しいツール・環境を足す
 
-- ツール: `modules/<name>.sh` を作り、`module_<name>()`（`-` は `_` に置換）を定義する。apt で入るものは `APT_PACKAGES` に追記する。セッション内で確かめる項目があれば `check_<name>()` を定義し、`check_ok` / `check_ng` で報告する（`cloud-env-check` に組み込まれる）
+- ツール: `modules/<name>.sh` を作り、`module_<name>()`（`-` は `_` に置換）を定義する。apt で入るものは `APT_PACKAGES` に追記する。apt のパッケージを使わないなら `NO_APT` に名前を追記すると、apt を待たずに始まる。セッション内で確かめる項目があれば `check_<name>()` を定義し、`check_ok` / `check_ng` で報告する（`cloud-env-check` に組み込まれる）
 - 毎回は使わないツール: `ON_DEMAND` に入れ、`about_<name>()`（用途の1行説明）と `module_<name>()` を定義する。setup の外で動くため、`APT_PACKAGES` と環境の変数は使わず、apt もモジュールの中で実行する
 - 環境: `envs/<env>.env` を作り、`MODULES`・`ON_DEMAND` と必要な変数を書く。変数は `VAR="${VAR-既定値}"` 形式にする
 - ドメイン: 全環境で使うものは `domains/common.txt`、特定環境だけなら `envs/<env>.domains` に1行1ドメインで書く（`#` 以降はコメント）
