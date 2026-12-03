@@ -8,12 +8,13 @@ RAW_BASE="${RAW_BASE:-https://raw.githubusercontent.com/so16tm/cloud-dev-env/mai
 
 # ---- envs/godot.env ----
 # Godot 開発用 (GDScript / C# 両対応)。Node.js / Python / Docker は既定イメージのものを使う
-MODULES="claude-config base-cli godot game-voice"
+MODULES="claude-config base-cli godot game-voice forma"
 # 毎回は使わないもの。セッション内で cloud-prepare <名前> で入れる
 ON_DEMAND="godot-export-templates game-voice"
 
 # ${VAR-default} 形式にして、CI 等から上書きできるようにする
 GODOT_VERSION="${GODOT_VERSION-4.7.2}"
+FORMA_REV="${FORMA_REV-eb7d3ac126e2fe564b49c92ff3a7d75a69d7807e}"
 
 # ---- lib/head.sh ----
 # 制約: 非ゼロ終了でセッションが起動しない / 約5分を超えると環境キャッシュされない。
@@ -172,6 +173,28 @@ check_game_voice() {
     check_ok "game-voice (音声生成。モデル取得済み)"
   else
     check_ng "game-voice の導入が完了していない。cloud-prepare game-voice で入れ直す (/var/log/cloud-setup-game-voice.log を確認)"
+  fi
+}
+
+# ---- modules/forma.sh ----
+# 3D モデルをスクリプトから作る CLI (https://github.com/wrong-nebula/forma)。.glb を出力し、既存モデルの読み込み・軽量化もできる。
+# 配布バイナリは無く、npm 版 (forma-3d) は既存モデルを読み込めない (load() が動かない) ため、ソースからビルドする。
+# cargo はクラウドの既定イメージのものを使う
+# 変数: FORMA_REV (ビルドするコミット。新しいツールで変更が多いため固定する)
+module_forma() {
+  # git はクラウドの GitHub プロキシの設定を使うよう、cargo 内蔵ではなく git コマンドで取得させる。
+  # 止まっても setup を使い切らないよう打ち切る
+  PATH="$HOME/.cargo/bin:$PATH" CARGO_NET_GIT_FETCH_WITH_CLI=true \
+    timeout 150 cargo install --locked --root /usr/local \
+    --git https://github.com/wrong-nebula/forma --rev "$FORMA_REV" forma-cli
+}
+
+check_forma() {
+  local v
+  if v=$(forma --version 2> /dev/null); then
+    check_ok "$v (3D モデルの生成・軽量化。書き方は forma spec)"
+  else
+    check_ng "forma が動かない (/var/log/cloud-setup-forma.log を確認)"
   fi
 }
 

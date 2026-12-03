@@ -40,7 +40,8 @@ jobs:
         # モジュールは RAW_BASE から tools/ を取得するため、検証中のコミットを指す (main は CDN のキャッシュで古いことがある)
         run: |
           start=$(date +%s)
-          sudo env PATH="$PATH" RAW_BASE="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}" bash dist/godot.sh
+          # ランナーの Rust は一般ユーザーのホームにあるため、root から使えるよう RUSTUP_HOME を渡す
+          sudo env PATH="$PATH" RUSTUP_HOME="$HOME/.rustup" RAW_BASE="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}" bash dist/godot.sh
           echo "::notice::setup: $(( $(date +%s) - start ))s, game-voice $(sudo du -sh /opt/game-voice | cut -f1)"
       - name: cloud-env-check
         # セッションで実行するのと同じ確認。setup で失敗したモジュールも NG になる
@@ -85,6 +86,15 @@ jobs:
               print(name, meta["preset"], meta["voice"], meta["seed"], meta["duration_seconds"], meta["generation_seconds"])
           assert json.load(open("out/quest.json"))["voice"].endswith("out/guide.wav")
           EOF
+      - name: forma
+        # モデルの生成と、既存モデルの読み込み・軽量化 (npm 版では動かない機能)
+        run: |
+          mkdir "$RUNNER_TEMP/forma"
+          cd "$RUNNER_TEMP/forma"
+          echo 'crate = box(1, 1, 1, z0=0) | bevel(vertical, 0.08, segs=2) | shell(0.08, open_top=true)' | forma eval --strict --out crate.glb --render crate.png
+          echo 'part = load("crate.glb") | decimate(0.5)' | forma eval --out small.glb
+          ls -l crate.glb crate.png small.glb
+          echo "::notice::$(grep -E 'Finished|Installed' /var/log/cloud-setup-forma.log | tr -s ' ' | paste -sd ';')"
       - name: verify GDScript + C#
         working-directory: tests/godot-mixed
         env:
