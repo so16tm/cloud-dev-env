@@ -1,8 +1,8 @@
 # ---- modules/usdcraft.sh ----
 # ON_DEMAND (cloud-prepare usdcraft)。可動部品つきの 3D モデルを Python で書く SDK (https://github.com/NVlabs/USDCraft)。
-# 依存が約1.2GB あり PyPI からの取得が多いため setup には入れない。USDCraft の生成エージェント (OpenAI の API か Codex が必要) と
+# 依存が大きく PyPI からの取得が多いため setup には入れない。USDCraft の生成エージェント (OpenAI の API か Codex が必要) と
 # 動作テスト (NVIDIA GPU が必要) は使わず、Claude が model.py を書く。出力は USD / URDF だけなので、Godot 用の .glb への変換を足す
-about_usdcraft() { echo "扉・引き出しなど可動部品つきの 3D モデルを作る USDCraft (約1.3GB)。使い方は usdcraft-glb --help。動かない形は forma で足りる"; }
+about_usdcraft() { echo "扉・引き出しなど可動部品つきの 3D モデルを作る USDCraft (約2.1GB)。使い方は usdcraft-glb --help。動かない形は forma で足りる"; }
 
 module_usdcraft() {
   local dir=/opt/usdcraft rev=8522224eb333df7752bd7b8fe291720e3e54e467
