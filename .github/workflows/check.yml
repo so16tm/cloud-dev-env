@@ -98,6 +98,28 @@ jobs:
           echo 'part = load("crate.glb") | decimate(0.5)' | forma eval --out small.glb
           ls -l crate.glb crate.png small.glb
           echo "::notice::$(grep -E 'Finished|Installed' /var/log/cloud-setup-forma.log | tr -s ' ' | paste -sd ';')"
+      - name: usdcraft
+        # SDK の例を .glb にし、Godot で読み込んで可動部品の軸の情報が残るか確かめる
+        run: |
+          start=$(date +%s)
+          sudo env PATH="$PATH" RAW_BASE="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}" cloud-prepare usdcraft
+          echo "::notice::cloud-prepare usdcraft: $(( $(date +%s) - start ))s, $(sudo du -sh /opt/usdcraft | cut -f1)"
+          mkdir "$RUNNER_TEMP/usdcraft"
+          cd "$RUNNER_TEMP/usdcraft"
+          sed -n '/^```python$/,/^```$/p' /opt/usdcraft/sdk/_examples/base/simulator_ready_fixed_appliance_door_and_knobs.md | sed '1d;$d' > model.py
+          sudo usdcraft-glb model.py -o appliance.glb
+          cat > check.gd <<'EOF'
+          extends SceneTree
+          func _init():
+          	var doc := GLTFDocument.new()
+          	var state := GLTFState.new()
+          	doc.append_from_file(OS.get_cmdline_user_args()[0], state)
+          	var door := doc.generate_scene(state).find_child("drop_door", true, false)
+          	print("DOOR ", door.get_meta("extras")["type"], " ", door.position)
+          	quit()
+          EOF
+          timeout 120 godot --headless --script "$PWD/check.gd" -- "$PWD/appliance.glb" 2>&1 | tee run.log
+          grep -q "^DOOR revolute (0.0, -0.19, -0.14)" run.log
       - name: verify GDScript + C#
         working-directory: tests/godot-mixed
         env:
