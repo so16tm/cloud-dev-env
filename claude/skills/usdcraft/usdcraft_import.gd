@@ -23,7 +23,7 @@ func _apply(material: BaseMaterial3D, extras: Dictionary) -> void:
 	if extras.has("clearcoat"):
 		material.clearcoat_enabled = true
 		material.clearcoat = extras["clearcoat"]
-		material.clearcoat_roughness = extras.get("clearcoat_roughness", 0.01)
+		material.clearcoat_roughness = extras.get("clearcoat_roughness", 0.2)
 	if extras.has("transmission"):
 		# 屈折 (ior) は画面のテクスチャを使い重いため当てず、透過の分だけ不透明度を下げる
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

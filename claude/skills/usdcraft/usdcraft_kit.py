@@ -4,10 +4,12 @@ import cadquery as cq
 from OCP.BRepTools import BRepTools
 from sdk import mesh_from_cadquery
 
-# mesh_from_cadquery の分割の細かさ。SDK の既定 (fine) はゲームには三角形が多すぎる (丸めた箱で約1/3になる)
+# mesh_from_cadquery の分割の細かさ (tolerance は m、angular は rad)。全辺を半径 0.01 で丸めた 0.4×0.2×0.1 m の箱での三角形の数:
+#   fine 9,452 (SDK の既定)、game 1,756、coarse 476 (丸みは1分割。ほぼ面取り)
 QUALITY = {
-    "game": {"tolerance": 0.003, "angular_tolerance": 0.4},
     "fine": {"tolerance": 0.001, "angular_tolerance": 0.1},
+    "game": {"tolerance": 0.005, "angular_tolerance": 0.5},
+    "coarse": {"tolerance": 0.02, "angular_tolerance": 1.0},
 }
 
 
@@ -19,22 +21,23 @@ def checked(shape, what="shape"):
     return shape
 
 
-def rounded_tray(length, width, height, *, wall, radius, floor=None):
-    """縦の角を丸めた上の開いた箱 (底面が z=0、中心が原点)。
+def rounded_tray(length, width, height, *, wall, radius):
+    """上の開いた箱 (底面が z=0、中心が原点)。外形は全部の辺を radius で丸め、内形は上の辺以外を radius - wall で丸めて引く。
 
-    丸めた箱を shell() でくり抜くと無警告で壊れることがあるため、外形から内形を引いて作る。
+    丸めた箱を shell() でくり抜くと、wall < radius のとき無警告で壊れることがあるため使わない。底の厚みも wall。
     """
-    floor = wall if floor is None else floor
-    if not 0 < wall < min(length, width) / 2 or not 0 < floor < height or not 0 < radius < min(length, width) / 2:
-        raise ValueError("rounded_tray: wall・floor・radius が寸法に収まらない")
-    outer = cq.Workplane("XY").box(length, width, height, centered=(True, True, False)).edges("|Z").fillet(radius)
+    if not 0 < wall < min(length, width) / 2 or wall >= height:
+        raise ValueError(f"rounded_tray: 壁の厚み {wall} が大きすぎる")
+    outer = cq.Workplane("XY").box(length, width, height, centered=(True, True, False))
+    if radius > 0:
+        outer = checked(outer.edges().fillet(radius), f"rounded_tray 外形 r={radius}")
     inner = (
         cq.Workplane("XY")
-        .workplane(offset=floor)
+        .workplane(offset=wall)
         .box(length - 2 * wall, width - 2 * wall, height, centered=(True, True, False))
     )
-    if radius > wall:
-        inner = inner.edges("|Z").fillet(radius - wall)
+    if radius - wall > 1e-4:
+        inner = checked(inner.edges("not >Z").fillet(radius - wall), f"rounded_tray 内形 r={radius - wall}")
     return checked(outer.cut(inner), "rounded_tray")
 
 

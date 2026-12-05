@@ -123,17 +123,18 @@ def to_material(material, originals):
 def extensions_of(material):
     """元の材質 -> (glTF の材質拡張, 材質の extras)"""
     extensions, extras = {}, {}
-    if material.clearcoat is not None:
-        # 未指定の粗さは UsdPreviewSurface の既定 0.01 (USD と同じ見え方にする)
-        roughness = 0.01 if material.clearcoat_roughness is None else float(material.clearcoat_roughness)
+    if material.clearcoat:
+        # 未指定の粗さは USDCraft の Workbench と同じ 0.2
+        roughness = 0.2 if material.clearcoat_roughness is None else float(material.clearcoat_roughness)
         extensions["KHR_materials_clearcoat"] = {"clearcoatFactor": float(material.clearcoat), "clearcoatRoughnessFactor": roughness}
         extras.update(clearcoat=float(material.clearcoat), clearcoat_roughness=roughness)
-    if material.transmission is not None:
+    if material.transmission:
         extensions["KHR_materials_transmission"] = {"transmissionFactor": float(material.transmission)}
         extras["transmission"] = float(material.transmission)
-    if material.ior is not None:
-        extensions["KHR_materials_ior"] = {"ior": float(material.ior)}
-        extras["ior"] = float(material.ior)
+        # ior は透過する材質でだけ意味を持つ
+        if material.ior is not None:
+            extensions["KHR_materials_ior"] = {"ior": float(material.ior)}
+            extras["ior"] = float(material.ior)
     return extensions, extras
 
 

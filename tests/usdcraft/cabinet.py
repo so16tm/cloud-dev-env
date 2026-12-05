@@ -37,7 +37,8 @@ def build_object_model() -> ArticulatedObject:
         rigid_body=RigidBodyProperties(physics_material="wood_contact"),
     )
     # 開口を -Y に向けるため、上の開いた箱を X 軸まわりに倒す
-    tray = rounded_tray(BODY[0], BODY[2], BODY[1], wall=0.015, radius=0.03)
+    # 口の縁に扉が当たる平らな面を残すため、丸めの半径は壁の厚みより小さくする
+    tray = rounded_tray(BODY[0], BODY[2], BODY[1], wall=0.015, radius=0.01)
     body.visual(
         game_mesh(tray, "body_shell", assets=body.assets),
         origin=Origin(xyz=(0.0, BODY[1] / 2, BODY[2] / 2), rpy=(math.pi / 2, 0.0, 0.0)),

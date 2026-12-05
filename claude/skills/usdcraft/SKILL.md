@@ -28,8 +28,9 @@ USDCraft の生成エージェント (OpenAI の API か Codex が必要) と動
 
 - **CadQuery の形は `game_mesh(shape, name, assets=part.assets)` でメッシュにする。** `mesh_from_cadquery` と同じ引数で、
   - 形が正しいかを `isValid()` で確かめ、壊れていれば例外で止める (OCC は例外を出さずに不正な形を返すことがある)
-  - 分割の細かさを `game` にする (SDK の既定より三角形が約1/3)。細部が見える物だけ `quality="fine"`
+  - 分割の細かさを `game` にする (全辺を丸めた箱で SDK の既定の約1/5)。細部が見える物だけ `quality="fine"`、遠くの物は `"coarse"` (丸みがほぼ面取りになる)
 - **丸めた箱や引き出しの本体は `rounded_tray(length, width, height, wall=, radius=)` で作る。** 丸めた箱を `shell()` でくり抜くと無警告で壊れることがある。
+  外形は全部の辺が丸まる。口の縁に平らな面を残したいとき (扉が当たる棚など) は `radius < wall` にする。
   自分で形を組んだときは `checked(shape, "名前")` で確かめる
 - **ボルト・ラベル・模様など見た目だけの部品は `collidable=False` にする。** 衝突の形の計算が省け、書き出しが速くなる
 - 材質の `clearcoat`・`clearcoat_roughness`・`transmission`・`ior` は .glb に残る。ガラスは `transmission`、塗装の光沢は `clearcoat` で表す
