@@ -1,0 +1,5 @@
+# CI で置く・作るもの
+.godot/
+cabinet.glb
+usdcraft_import.gd
+check.log

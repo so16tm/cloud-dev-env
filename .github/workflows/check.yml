@@ -99,18 +99,30 @@ jobs:
           ls -l crate.glb crate.png small.glb
           echo "::notice::$(grep -E 'Finished|Installed' /var/log/cloud-setup-forma.log | tr -s ' ' | paste -sd ';')"
       - name: usdcraft
-        # SDK の例を書き出せるか (生成エージェントと動作テストは使わない)
+        # SDK の例を書き出せるか (生成エージェントと動作テストは使わない)。スキルの build.py で複数を続けて .glb にできるか
         run: |
           start=$(date +%s)
           sudo env PATH="$PATH" RAW_BASE="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}" cloud-prepare usdcraft
           echo "::notice::cloud-prepare usdcraft: $(( $(date +%s) - start ))s, $(sudo du -sh /opt/usdcraft | cut -f1)"
           mkdir "$RUNNER_TEMP/usdcraft"
-          cd "$RUNNER_TEMP/usdcraft"
-          sed -n '/^```python$/,/^```$/p' /opt/usdcraft/sdk/_examples/base/simulator_ready_fixed_appliance_door_and_knobs.md | sed '1d;$d' > model.py
+          sed -n '/^```python$/,/^```$/p' /opt/usdcraft/sdk/_examples/base/simulator_ready_fixed_appliance_door_and_knobs.md | sed '1d;$d' > "$RUNNER_TEMP/usdcraft/appliance.py"
           start=$(date +%s)
-          sudo usdcraft compile "$PWD/model.py" --output "$PWD/out" --no-render
+          sudo usdcraft compile "$RUNNER_TEMP/usdcraft/appliance.py" --output "$RUNNER_TEMP/usdcraft/compile" --no-render
           echo "::notice::usdcraft compile: $(( $(date +%s) - start ))s"
-          test -s out/isaac/model.usdc
+          test -s "$RUNNER_TEMP/usdcraft/compile/isaac/model.usdc"
+          start=$(date +%s)
+          # スキルは root の ~/.claude/skills にある
+          sudo sh -c '/opt/usdcraft/.venv/bin/python ~/.claude/skills/usdcraft/build.py "$@"' _ \
+            "$RUNNER_TEMP/usdcraft/appliance.py" "$PWD/tests/usdcraft/cabinet.py" -o "$RUNNER_TEMP/usdcraft/out"
+          echo "::notice::build.py (2件): $(( $(date +%s) - start ))s"
+      - name: usdcraft の .glb を Godot で読み込む
+        working-directory: tests/usdcraft/godot
+        run: |
+          cp "$RUNNER_TEMP/usdcraft/out/cabinet.glb" .
+          sudo sh -c 'cat ~/.claude/skills/usdcraft/usdcraft_import.gd' > usdcraft_import.gd
+          timeout 120 godot --headless --path . --import
+          timeout 60 godot --headless --path . -s check.gd 2>&1 | tee check.log
+          grep -q USDCRAFT_GLB_OK check.log
       - name: verify GDScript + C#
         working-directory: tests/godot-mixed
         env:

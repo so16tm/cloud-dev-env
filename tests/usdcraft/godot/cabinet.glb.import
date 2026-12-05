@@ -1,0 +1,8 @@
+[remap]
+
+importer="scene"
+type="PackedScene"
+
+[params]
+
+import_script/path="res://usdcraft_import.gd"

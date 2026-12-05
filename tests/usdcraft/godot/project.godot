@@ -1,0 +1,7 @@
+; CI 用: build.py の .glb を usdcraft_import.gd を通して読み込めるか確かめる最小プロジェクト
+config_version=5
+
+[application]
+
+config/name="usdcraft"
+config/features=PackedStringArray("4.7")
