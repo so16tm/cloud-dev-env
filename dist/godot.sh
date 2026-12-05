@@ -219,8 +219,8 @@ module_godot_export_templates() {
 # ---- modules/usdcraft.sh ----
 # ON_DEMAND (cloud-prepare usdcraft)。可動部品つきの 3D モデルを Python で書く SDK (https://github.com/NVlabs/USDCraft)。
 # 依存が大きく PyPI からの取得が多いため setup には入れない。USDCraft の生成エージェント (OpenAI の API か Codex が必要) と
-# 動作テスト (NVIDIA GPU が必要) は使わず、Claude が model.py を書く。出力は USD / URDF だけなので、Godot 用の .glb への変換を足す
-about_usdcraft() { echo "扉・引き出しなど可動部品つきの 3D モデルを作る USDCraft (約2.1GB)。使い方は usdcraft-glb --help。動かない形は forma で足りる"; }
+# 動作テスト (NVIDIA GPU が必要) は使わず、Claude が model.py を書く。Godot 用の .glb への変換は利用者のスキル側で行う
+about_usdcraft() { echo "扉・引き出しなど可動部品つきの 3D モデルを作る USDCraft (約2.1GB、/opt/usdcraft)。動かない形は forma で足りる"; }
 
 module_usdcraft() {
   local dir=/opt/usdcraft rev=8522224eb333df7752bd7b8fe291720e3e54e467
@@ -232,16 +232,14 @@ module_usdcraft() {
   git -C "$dir" fetch -q --depth 1 https://github.com/NVlabs/USDCraft "$rev" &&
   git -C "$dir" checkout -q FETCH_HEAD &&
   # USDCraft は uv 0.9.17 以降を要求するため、既定イメージの uv が古くても動くよう uvx で新しい uv を使う
-  uvx --from "uv>=0.9.17" uv --directory "$dir" sync --frozen --no-dev --no-progress || return 1
+  # 各セッションで最初の読み込みが遅くならないよう、.pyc も作っておく
+  uvx --from "uv>=0.9.17" uv --directory "$dir" sync --frozen --no-dev --no-progress --compile-bytecode || return 1
   # CadQuery は libGL を使う。既定イメージにあれば apt (遅いことがある) を避ける
   if ! "$dir/.venv/bin/python" -c 'import cadquery' 2> /dev/null; then
     apt-get update -qq && apt-get install -y -qq --no-install-recommends libgl1 libxrender1 libxext6 || return 1
     "$dir/.venv/bin/python" -c 'import cadquery' || return 1
   fi
-  curl -fsSL --retry 3 -o "$dir/usdcraft_glb.py" "$RAW_BASE/tools/usdcraft/usdcraft_glb.py" &&
-  ln -sf "$dir/.venv/bin/usdcraft" /usr/local/bin/usdcraft &&
-  printf '#!/bin/sh\nexec %s/.venv/bin/python %s/usdcraft_glb.py "$@"\n' "$dir" "$dir" > /usr/local/bin/usdcraft-glb &&
-  chmod +x /usr/local/bin/usdcraft-glb
+  ln -sf "$dir/.venv/bin/usdcraft" /usr/local/bin/usdcraft
 }
 
 # ---- lib/tail.sh ----
