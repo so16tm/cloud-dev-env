@@ -14,7 +14,7 @@ func _init() -> void:
 	var glass: BaseMaterial3D = materials.get("glass")
 	var door := scene.find_child("door", true, false)
 	var extras: Dictionary = door.get_meta("extras", {}) if door else {}
-	var ok := (
+	var ok: bool = (
 		paint != null and paint.clearcoat_enabled and is_equal_approx(paint.clearcoat, 0.8)
 		and glass != null and glass.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and glass.albedo_color.a < 0.2
 		and extras.get("type") == "revolute" and is_equal_approx(extras.get("upper", 0.0), deg_to_rad(100.0))
