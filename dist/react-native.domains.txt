@@ -17,6 +17,13 @@ wikipedia.org
 *.wikipedia.org
 wikimedia.org
 *.wikimedia.org
+kenney.nl
+quaternius.com
+kaylousberg.itch.io
+seahill.studio
+polyfork.dev
+assets.asaplay.app
+threejsassets.com
 dl.google.com
 dl-ssl.google.com
 jitpack.io

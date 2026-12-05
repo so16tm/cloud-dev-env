@@ -17,6 +17,13 @@ wikipedia.org
 *.wikipedia.org
 wikimedia.org
 *.wikimedia.org
+kenney.nl
+quaternius.com
+kaylousberg.itch.io
+seahill.studio
+polyfork.dev
+assets.asaplay.app
+threejsassets.com
 godotengine.org
 *.godotengine.org
 polyhaven.com
@@ -24,8 +31,6 @@ dl.polyhaven.org
 api.polyhaven.com
 images.pexels.com
 prj-beatrice.com
-quaternius.com
-kenney.nl
 itch.io
 *.itch.io
 img.itch.zone

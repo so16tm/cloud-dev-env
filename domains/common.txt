@@ -34,3 +34,12 @@ wikipedia.org
 *.wikipedia.org
 wikimedia.org
 *.wikimedia.org
+
+# 無料の3Dアセットの配布元
+kenney.nl
+quaternius.com
+kaylousberg.itch.io
+seahill.studio
+polyfork.dev
+assets.asaplay.app
+threejsassets.com
